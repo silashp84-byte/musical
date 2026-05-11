@@ -146,6 +146,23 @@ export default function App() {
     }
   };
 
+  // Helper to get active chord based on current time
+  const getActiveChord = () => {
+    if (!analysis || !analysis.chords.length) return null;
+    const sortedChords = [...analysis.chords].sort((a, b) => a.timestamp - b.timestamp);
+    let active = sortedChords[0];
+    for (const item of sortedChords) {
+      if (item.timestamp <= currentTime) {
+        active = item;
+      } else {
+        break;
+      }
+    }
+    return active;
+  };
+
+  const activeChord = getActiveChord();
+
   return (
     <div className="flex h-screen w-full bg-[#0A0A0B] text-slate-100 overflow-hidden font-sans">
       {/* Sidebar */}
@@ -249,9 +266,11 @@ export default function App() {
                   initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
                   className="relative z-10 text-center"
                 >
-                  <div className="mb-4 text-[10px] font-bold tracking-[0.4em] text-white/40 uppercase">Tom Principal</div>
+                  <div className="mb-4 text-[10px] font-bold tracking-[0.4em] text-white/40 uppercase">
+                    {activeChord ? 'Acorde Atual' : 'Tom Principal'}
+                  </div>
                   <div className="text-[120px] font-black tracking-tighter leading-none text-white drop-shadow-2xl">
-                    {analysis ? analysis.key : '--'}
+                    {activeChord ? activeChord.chord : (analysis ? analysis.key : '--')}
                   </div>
                   <motion.button
                     whileHover={{ scale: 1.05 }}
@@ -271,18 +290,26 @@ export default function App() {
             <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-4">Progressão de Acordes Sugerida</p>
             <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
               {analysis && analysis.chords ? (
-                analysis.chords.map((chord, i) => (
-                  <motion.div 
-                    key={i}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.1 }}
-                    className={`flex-none w-28 h-20 rounded-2xl flex flex-col items-center justify-center transition-all ${i === 2 ? 'chord-active' : 'glass opacity-60 hover:opacity-100'}`}
-                  >
-                    <span className={`text-[10px] ${i === 2 ? 'text-black/60' : 'text-white/40'}`}>Seq. {i + 1}</span>
-                    <span className={`text-xl font-bold mono ${i === 2 ? 'text-black' : 'text-white'}`}>{chord}</span>
-                  </motion.div>
-                ))
+                analysis.chords.map((item, i) => {
+                  const isActive = activeChord?.timestamp === item.timestamp && activeChord?.chord === item.chord;
+                  return (
+                    <motion.div 
+                      key={i}
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: i * 0.05 }}
+                      className={`flex-none w-28 h-20 rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer ${isActive ? 'chord-active scale-105 z-10' : 'glass opacity-60 hover:opacity-100'}`}
+                      onClick={() => handleSeek(item.timestamp)}
+                    >
+                      <span className={`text-[10px] ${isActive ? 'text-black/60 font-bold' : 'text-white/40'}`}>
+                        {formatTime(item.timestamp)}
+                      </span>
+                      <span className={`text-xl font-bold mono ${isActive ? 'text-black' : 'text-white'}`}>
+                        {item.chord}
+                      </span>
+                    </motion.div>
+                  );
+                })
               ) : (
                 <div className="flex-1 flex items-center justify-center text-white/10 italic text-sm">
                   A progressão aparecerá após a análise...
