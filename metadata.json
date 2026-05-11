@@ -1,0 +1,6 @@
+{
+  "name": "ToneTune",
+  "description": "A musical player that identifies the key and chords of your tracks using AI analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
